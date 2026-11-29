@@ -9,6 +9,7 @@ library;
 
 export 'src/difficulty.dart';
 export 'src/generator.dart';
+export 'src/keycard.dart';
 export 'src/maze.dart';
 export 'src/room_engine.dart';
 export 'src/vec3.dart';

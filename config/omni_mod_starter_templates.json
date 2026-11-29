@@ -165,9 +165,10 @@
   },
   "PUZZLE_VAULT": {
     "template_id": "tpl_puzzle_9x9_cube_escape",
+    "superseded_by": "tpl_puzzle_9x9_strict_stack",
     "title": "9x9 Procedural Cube Escape Tilemap",
     "industry": "Procedural Gaming & Logic Puzzles",
-    "description": "Procedurally generated 2D maze-escape puzzle grid with trap rooms and keycard scavenging.",
+    "description": "Procedurally generated 2D maze-escape puzzle grid with trap rooms and keycard scavenging. Superseded by tpl_puzzle_9x9_strict_stack (strict-stack starter).",
     "manifest": {
       "schema_version": "1.0.0",
       "mod_id": "omnimod.templates.cube_escape_9x9",
@@ -219,6 +220,84 @@
       }
     },
     "phaser_code_snippet": "\n// 9x9 Cube Escape Logic\nclass CubeEscapeScene extends Phaser.Scene {\n    create() {\n        this.add.text(50, 30, '9x9 Cube Room [3, 7]', { fill: '#7209B7', fontSize: '20px' });\n        // Render 2D grid matrix\n    }\n}\n"
+  },
+  "PUZZLE_VAULT_STRICT_STACK": {
+    "template_id": "tpl_puzzle_9x9_strict_stack",
+    "title": "9x9 Procedural Cube Escape \u2014 Strict-Stack Starter",
+    "industry": "Procedural Gaming & Logic Puzzles",
+    "description": "Procedural cube-maze escape starter on the strict stack (Dart/Flutter): a fresh random 13x13x13 maze every run, hidden room timers, band-locked doors with keycard scavenging, secret rooms and bosses. Powered by the nine_by_nine_maze engine.",
+    "manifest": {
+      "schema_version": "1.0.0",
+      "mod_id": "omnimod.templates.cube_escape_9x9_strict",
+      "version": "1.0.0",
+      "title": "9x9 Procedural Cube Escape \u2014 Strict-Stack Starter",
+      "description": "Strict-stack starter for a 9x9 cube-maze escape game: fresh random maze every run, hidden timers, keycard-locked doors, secret rooms. Plays in the 9x9 game and the Plaza arcade; creators can mod their own maze versions.",
+      "category": "puzzle",
+      "author": {
+        "handle": "@omniverse.official",
+        "pubkey_ed25519": "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "attestation_badge": "ENTERPRISE_STUDIO"
+      },
+      "engine_target": {
+        "framework": "flutter_dart",
+        "min_sdk_version": "3.0.0",
+        "entrypoint": "packages/nine_by_nine_maze/example/maze_starter/lib/main.dart",
+        "sandbox_permissions": []
+      },
+      "engine_dependency": {
+        "package": "nine_by_nine_maze",
+        "version": "0.1.0",
+        "source": {
+          "git": "https://github.com/kiroba/The-Omniverse",
+          "path": "packages/nine_by_nine_maze",
+          "ref": {
+            "type": "tag",
+            "name": "nine_by_nine_maze-v0.1.0"
+          }
+        }
+      },
+      "maze_config": {
+        "band": "novice",
+        "match_length_minutes": 60,
+        "match_midpoint_minutes": 30
+      },
+      "theme_mappings": {
+        "room_types": [
+          "normal",
+          "hazard",
+          "secret",
+          "boss",
+          "heart"
+        ]
+      },
+      "assets": {
+        "spritesheets": [
+          {
+            "key": "cube_tiles",
+            "file_path": "assets/tiles/cube_rooms.png",
+            "frame_width": 64,
+            "frame_height": 64
+          }
+        ],
+        "tilemaps": [
+          {
+            "key": "maze_9x9",
+            "file_path": "assets/maps/maze9x9.json",
+            "format": "TILED_JSON"
+          }
+        ],
+        "audio_banks": []
+      },
+      "kickback_integration": {
+        "max_players": 4,
+        "omnicredits_reward_rate": 2.5,
+        "telemetry_events": [
+          "ROOM_ESCAPED",
+          "KEYCARD_FOUND"
+        ]
+      }
+    },
+    "starter_path": "packages/nine_by_nine_maze/example/maze_starter"
   },
   "SOCIAL_AUDIO": {
     "template_id": "tpl_social_radio_soundboard",

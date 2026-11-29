@@ -1,0 +1,24 @@
+name: maze_starter
+description: "Strict-stack 9x9 starter: a minimal playable slice of the nine_by_nine_maze engine — 2D layer-slice view, movement through doors, locked-door scanning with keycards, and the sample map as a preview asset. Pure Dart/Flutter; no JavaScript, no Phaser."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: '>=3.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  nine_by_nine_maze:
+    path: ../..
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/maps/maze9x9.json

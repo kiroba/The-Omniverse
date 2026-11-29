@@ -194,9 +194,10 @@ class CosmeticPreviewScene extends Phaser.Scene {
     },
     "PUZZLE_VAULT": {
         "template_id": "tpl_puzzle_9x9_cube_escape",
+        "superseded_by": "tpl_puzzle_9x9_strict_stack",
         "title": "9x9 Procedural Cube Escape Tilemap",
         "industry": "Procedural Gaming & Logic Puzzles",
-        "description": "Procedurally generated 2D maze-escape puzzle grid with trap rooms and keycard scavenging.",
+        "description": "Procedurally generated 2D maze-escape puzzle grid with trap rooms and keycard scavenging. Superseded by tpl_puzzle_9x9_strict_stack (strict-stack starter).",
         "manifest": {
             "schema_version": "1.0.0",
             "mod_id": "omnimod.templates.cube_escape_9x9",
@@ -244,6 +245,130 @@ class CubeEscapeScene extends Phaser.Scene {
     }
 }
 """
+    },
+    # Strict-stack 9x9 template (slice 1, placed Nov 29, 2026).
+    # Dart/Flutter only — no JavaScript, no Phaser. Rulings on the
+    # spec's 10 open questions applied (see the template spec §8);
+    # engine target "flutter_dart" and sandbox permissions [] are
+    # still marked PROPOSED / by-design placeholders (Q2, Q7 open).
+    "PUZZLE_VAULT_STRICT_STACK": {
+        "template_id": "tpl_puzzle_9x9_strict_stack",
+        "title": "9x9 Procedural Cube Escape \u2014 Strict-Stack Starter",
+        "industry": "Procedural Gaming & Logic Puzzles",
+        "description": (
+            "Procedural cube-maze escape starter on the strict stack "
+            "(Dart/Flutter): a fresh random 13x13x13 maze every run, "
+            "hidden room timers, band-locked doors with keycard scavenging, "
+            "secret rooms and bosses. Powered by the nine_by_nine_maze engine."
+        ),
+        "manifest": {
+            "schema_version": "1.0.0",
+            "mod_id": "omnimod.templates.cube_escape_9x9_strict",
+            "version": "1.0.0",
+            "title": "9x9 Procedural Cube Escape \u2014 Strict-Stack Starter",
+            "description": (
+                "Strict-stack starter for a 9x9 cube-maze escape game: "
+                "fresh random maze every run, hidden timers, keycard-locked "
+                "doors, secret rooms. Plays in the 9x9 game and the Plaza "
+                "arcade; creators can mod their own maze versions."
+            ),
+            "category": "puzzle",
+            "author": {
+                "handle": "@omniverse.official",
+                "pubkey_ed25519": (
+                    "0x000000000000000000000000000000000000000000000000"
+                    "0000000000000001"
+                ),
+                "attestation_badge": "ENTERPRISE_STUDIO",
+            },
+            "engine_target": {
+                # PROPOSED — UNRULED (spec Q2): the exact target string the
+                # .omnimod sandbox recognises for a Dart/Flutter target is
+                # not defined yet. Do not treat "flutter_dart" as decided.
+                "framework": "flutter_dart",
+                # Dart SDK floor, taken from the engine's pubspec
+                # (nine_by_nine_maze requires sdk >=3.0.0). The Flutter
+                # floor is unruled.
+                "min_sdk_version": "3.0.0",
+                "entrypoint": (
+                    "packages/nine_by_nine_maze/example/maze_starter/"
+                    "lib/main.dart"
+                ),
+                # UNRULED (spec Q7): the Dart/Flutter target's permission
+                # set is undefined. Empty by design — do not fill this in
+                # without a sandbox decision. The legacy Phaser permissions
+                # do not carry over.
+                "sandbox_permissions": [],
+            },
+            # Engine dependency: git + path, the same route the OmniStudio
+            # module spec uses. Pin RULED (Kiro, Nov 29, spec Q3): git tag.
+            # The tag does NOT exist yet — create nine_by_nine_maze-v0.1.0
+            # on the merge commit after the placement PR lands. Publishing
+            # to pub.dev is not the route (the engine sets publish_to:
+            # 'none' deliberately).
+            "engine_dependency": {
+                "package": "nine_by_nine_maze",
+                "version": "0.1.0",
+                "source": {
+                    "git": "https://github.com/kiroba/The-Omniverse",
+                    "path": "packages/nine_by_nine_maze",
+                    "ref": {"type": "tag", "name": "nine_by_nine_maze-v0.1.0"},
+                },
+            },
+            # Maze config: the three engine-supported knobs. Defaults are
+            # the engine's defaults; changing them is a creator choice,
+            # not a template change.
+            "maze_config": {
+                "band": "novice",
+                "match_length_minutes": 60,
+                "match_midpoint_minutes": 30,
+            },
+            # Theme mappings: the shape only (which room types map to
+            # what). The values are the creator's. RULED (Kiro, Nov 29,
+            # spec Q8, verbatim): "A theme supplies what the room state
+            # is." — for each room type here, the theme supplies that
+            # room's state.
+            "theme_mappings": {
+                "room_types": ["normal", "hazard", "secret", "boss", "heart"],
+            },
+            "assets": {
+                "spritesheets": [
+                    # Declaration unchanged from the legacy entry. The file
+                    # still does not exist — the template does not promise
+                    # the art. Until it lands, the starter renders rooms as
+                    # coloured rectangles from object data.
+                    {
+                        "key": "cube_tiles",
+                        "file_path": "assets/tiles/cube_rooms.png",
+                        "frame_width": 64,
+                        "frame_height": 64,
+                    },
+                ],
+                "tilemaps": [
+                    # Declaration unchanged; the file is now real — a
+                    # generated snapshot (band novice, 659 rooms, 1 exit).
+                    # SAMPLE MAP ONLY: the starter loads it for preview and
+                    # debug. The runtime maze is always fresh random from
+                    # the engine, never this file.
+                    {
+                        "key": "maze_9x9",
+                        "file_path": "assets/maps/maze9x9.json",
+                        "format": "TILED_JSON",
+                    },
+                ],
+                "audio_banks": [],
+            },
+            "kickback_integration": {
+                "max_players": 4,
+                "omnicredits_reward_rate": 2.5,
+                "telemetry_events": ["ROOM_ESCAPED", "KEYCARD_FOUND"],
+            },
+        },
+        # The starter is real, tested code — referenced by path, NOT stored
+        # as a snippet string in this file. Lesson from the legacy entry: a
+        # snippet stored as a string rots into a stub. RULED (Kiro, Nov 29,
+        # spec Q6): starter_path, no snippet field.
+        "starter_path": "packages/nine_by_nine_maze/example/maze_starter",
     },
     "SOCIAL_AUDIO": {
         "template_id": "tpl_social_radio_soundboard",

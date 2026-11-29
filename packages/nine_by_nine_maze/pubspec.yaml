@@ -1,0 +1,10 @@
+name: nine_by_nine_maze
+description: "Procedural maze generator for 9x9 (strict-stack rebuild): a fresh random 13x13x13 cube maze every run, with guaranteed corner-to-heart paths, difficulty shells, and heart/boss/secret room placement. Pure Dart, no Flutter dependency."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dev_dependencies:
+  test: ^1.25.0

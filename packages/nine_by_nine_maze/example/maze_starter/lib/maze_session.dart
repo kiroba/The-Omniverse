@@ -30,7 +30,8 @@ library;
 
 import 'dart:math';
 
-import 'package:nine_by_nine_maze/nine_by_nine_maze.dart';
+import 'package:nine_by_nine_maze/nine_by_nine_maze.dart'
+    hide MoveOutcome, MoveResult;
 
 /// Why a move did not happen, or that it did.
 enum MoveResult {

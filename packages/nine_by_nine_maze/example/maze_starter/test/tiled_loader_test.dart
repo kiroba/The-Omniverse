@@ -1,5 +1,7 @@
 /// Tests for [mazeFromTiledJson]: synthetic maps, a generate ->
 /// export -> load round-trip, the real sample map, and malformed input.
+library;
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';

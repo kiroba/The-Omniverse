@@ -6,13 +6,11 @@
 /// scanning with keycards, keycard pickup, secret rooms hidden until
 /// the midpoint, and the ROOM_ESCAPED / KEYCARD_FOUND telemetry hooks.
 ///
-/// 2D only, by design: the renderer does not exist yet and this starter
-/// must not promise it. Rooms render as coloured rectangles — the
-/// `cube_rooms.png` spritesheet the template declares does not exist
-/// yet. Timers are hidden (ruled): the UI shows match elapsed time
-/// only, never a room's remaining time. The heart holdout is NOT
-/// implemented: reaching the exit room counts as escaping in this
-/// slice.
+/// Slice 3 adds a 3D room view of the current room (flutter_scene,
+/// one room, flat-shaded): the [RoomView] below the layer grid, driven
+/// by a [PlayerController] that mirrors the session's moves. The
+/// session stays the authority on movement rules; the controller is
+/// the camera's pose source only.
 library;
 
 import 'dart:async';
@@ -20,9 +18,11 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:nine_by_nine_maze/nine_by_nine_maze.dart';
+import 'package:nine_by_nine_maze/nine_by_nine_maze.dart'
+    hide MoveOutcome, MoveResult;
 
 import 'maze_session.dart';
+import 'room_renderer.dart';
 import 'tiled_loader.dart';
 
 void main() {
@@ -54,6 +54,11 @@ class MazeStarterPage extends StatefulWidget {
 
 class _MazeStarterPageState extends State<MazeStarterPage> {
   late MazeSession _session;
+  // Camera pose for the 3D room view. Shares the session's maze and
+  // keycard engine, and starts at the same corner; mirrored moves
+  // (see _move) keep it in step. The session stays the authority on
+  // movement rules — the controller never decides a move here.
+  late PlayerController _controller;
   int _layer = 0;
   String _status = 'Fresh maze. Find the exit.';
   Timer? _clock;
@@ -76,6 +81,10 @@ class _MazeStarterPageState extends State<MazeStarterPage> {
   void _newMaze() {
     setState(() {
       _session = MazeSession.generate();
+      _controller = PlayerController(
+        maze: _session.maze,
+        keycards: _session.keycards,
+      );
       _layer = _session.position.z;
       _status = 'Fresh maze. Find the exit.';
     });
@@ -91,6 +100,10 @@ class _MazeStarterPageState extends State<MazeStarterPage> {
       );
       setState(() {
         _session = MazeSession(maze: maze);
+        _controller = PlayerController(
+          maze: _session.maze,
+          keycards: _session.keycards,
+        );
         _layer = _session.position.z;
         _status = 'Sample map loaded (preview only — the runtime maze '
             'is always fresh random).';
@@ -103,6 +116,13 @@ class _MazeStarterPageState extends State<MazeStarterPage> {
   void _move(Direction direction) {
     setState(() {
       final outcome = _session.move(direction);
+      // Mirror only moves the session actually made: the session owns
+      // the rules (locks, secrets, escape); the controller just keeps
+      // the camera's pose in step.
+      if (outcome.result == MoveResult.moved ||
+          outcome.result == MoveResult.escaped) {
+        _controller.move(direction);
+      }
       _layer = _session.position.z;
       _status = switch (outcome.result) {
         MoveResult.moved => 'Moved ${direction.name}.',
@@ -126,6 +146,27 @@ class _MazeStarterPageState extends State<MazeStarterPage> {
         ScanResult.noDoor => 'No door there.',
       };
     });
+  }
+
+  /// Turn the 3D camera's facing left or right around the horizontal
+  /// ring. A starter choice: when facing straight up or down a turn
+  /// leaves the facing unchanged.
+  void _turn({required bool left}) {
+    const ring = [
+      Direction.north,
+      Direction.east,
+      Direction.south,
+      Direction.west,
+    ];
+    final index = ring.indexOf(_controller.facing);
+    if (index < 0) return;
+    setState(() {
+      _controller.turn(ring[(index + (left ? 3 : 1)) % ring.length]);
+    });
+  }
+
+  void _toggleViewMode() {
+    setState(() => _controller.toggleViewMode());
   }
 
   @override
@@ -164,6 +205,34 @@ class _MazeStarterPageState extends State<MazeStarterPage> {
                 session: session,
                 layer: _layer,
               ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              '3D room view (slice 3: one room, flat-shaded)',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            AspectRatio(
+              aspectRatio: 1,
+              child: RoomView(
+                room: current,
+                controller: _controller,
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _DirButton(label: '⟲', onTap: () => _turn(left: true)),
+                ElevatedButton(
+                  onPressed: _toggleViewMode,
+                  child: Text(
+                    _controller.viewMode == ViewMode.firstPerson
+                        ? 'View: First-person'
+                        : 'View: Third-person',
+                  ),
+                ),
+                _DirButton(label: '⟳', onTap: () => _turn(left: false)),
+              ],
             ),
             const SizedBox(height: 8),
             Text(_status, style: const TextStyle(fontSize: 15)),

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'difficulty.dart';
 import 'maze.dart';
 import 'vec3.dart';
 
@@ -129,21 +130,51 @@ class KeycardState {
 ///   veteran band needs a veteran card.
 /// - Keys are FOUND, never crafted: keycards lie in rooms, placed fresh
 ///   every run; nothing here creates one.
+/// - Soft locking is NOT going to happen (Kiro, Nov 29): the maze always
+///   holds exactly enough cards to open every locked door.
+/// - Later iteration (Kiro, Nov 30): soft locking becomes GOOD, with an
+///   alternate way through (portals and the like) — parked, not this
+///   slice. This slice keeps the no-soft-lock guarantee as ruled.
 ///
-/// Placement (first-pass tuning, UNRULED): every door that crosses a
-/// band boundary is locked, and exactly one keycard per locked door of
-/// that band is placed in the maze. A keycard for a band is placed in a
-/// room of that band or an outer one, never deeper than the doors it
-/// opens — so the maze always holds exactly enough cards to open every
-/// locked door, and no run can soft-lock for lack of a card.
+/// Placement scarcity (first-pass tuning, UNRULED — Kiro's Nov 29 ruling
+/// is that keycards grow scarcer with difficulty; the shape below is
+/// George's read of it). The count never changes: exactly one keycard
+/// per locked door of each band at every difficulty, so the count
+/// guarantee holds. What tightens with difficulty is WHERE cards lie:
+/// - Novice: a card lies in its own band or any outer band — the
+///   original placement, unchanged.
+/// - Adept: a card lies in its own band or the immediately-outer band
+///   (veteran cards no longer appear in beginner rooms; intermediate
+///   cards are unchanged from Novice, since beginner is their only
+///   outer band).
+/// - Master: a card lies in its own band only — except the seed below.
+/// - Ultimate: own band only, except the seed; within the own band,
+///   hazard rooms are filled first, then rooms farthest (by maze steps)
+///   from the nearest locked door of the band.
+///
+/// The seed (Master and Ultimate only): pure same-band placement would
+/// make the first door of a band unopenable — no card of that band
+/// would be reachable before opening a door of that band, a certain
+/// soft-lock, against the ruling. So one card per band is seeded in the
+/// immediately-outer band, in a room reachable from the first corner
+/// (the default spawn) without crossing a door of that band. The seed
+/// keeps the first door openable; the rest of the band's cards stay
+/// deep. At Novice and Adept the eligible set already includes
+/// reachable outer rooms, so no seed is needed and Novice placement is
+/// exactly the original.
 class KeycardEngine {
   /// Build the engine for [maze]: lock the band-crossing doors and
   /// place fresh random keycards.
   ///
   /// [random] is a test seam only: omit it and placement rolls fresh
   /// random, as ruled.
-  KeycardEngine({required this.maze, Random? random})
-      : _random = random ?? Random() {
+  ///
+  /// [scarcity] scales placement tightness (see the class doc). It
+  /// defaults to the maze's own band; pass it only to test a band other
+  /// than the maze's.
+  KeycardEngine({required this.maze, Random? random, DifficultyBand? scarcity})
+      : _random = random ?? Random(),
+        _scarcity = scarcity ?? maze.band {
     // Lock every door that crosses into a deeper keyed band, from
     // both sides at once so the two directions of one door agree.
     for (final room in maze.rooms) {
@@ -164,10 +195,12 @@ class KeycardEngine {
       }
     }
 
-    // Place one keycard per locked door of each band, in rooms of that
-    // band or an outer one. Rooms are shuffled so placement is fresh
-    // every run; if cards ever outnumber eligible rooms the shuffled
-    // list wraps, so a room can hold more than one card.
+    // Place one keycard per locked door of each band. Where a card may
+    // lie tightens with [_scarcity] (see the class doc); the count never
+    // drops, so the no-soft-lock guarantee holds at every band. Rooms
+    // are shuffled so placement is fresh every run; if cards ever
+    // outnumber eligible rooms the shuffled list wraps, so a room can
+    // hold more than one card.
     for (final band in KeyBand.values) {
       final needed =
           _lockedDoors.where((d) => d.band == band).length;
@@ -175,11 +208,39 @@ class KeycardEngine {
       if (needed == 0) continue;
       final bandIndex = _bandIndexOfKeyBand(band);
       final eligible = maze.rooms
-          .where((r) => _bandIndex(r.shell) <= bandIndex)
+          .where((r) => _isEligible(r, bandIndex))
           .map((r) => r.position)
           .toList(growable: false)
         ..shuffle(_random);
-      for (var i = 0; i < needed; i++) {
+      var toPlace = needed;
+      // Master / Ultimate seed: one card per band in the nearest
+      // reachable outer band, so the first door of the band can open.
+      // At Novice and Adept the eligible set already holds reachable
+      // outer rooms, so this runs only where the tight set holds none.
+      if (_scarcity == DifficultyBand.master ||
+          _scarcity == DifficultyBand.ultimate) {
+        final seedPool = _seedPool(band);
+        if (seedPool.isNotEmpty) {
+          final seedRoom = seedPool.first;
+          (_roomCards[seedRoom] ??= []).add(band);
+          toPlace = needed - 1;
+        }
+      }
+      // Ultimate preference: hazard rooms first, then rooms farthest
+      // from the nearest locked door of this band. The sort is stable,
+      // so the shuffle above stays the tie-break and placement stays
+      // fresh every run.
+      if (_scarcity == DifficultyBand.ultimate) {
+        final distances = _distancesToDoors(band);
+        eligible.sort((a, b) {
+          final roomA = maze.roomAt(a)!;
+          final roomB = maze.roomAt(b)!;
+          final hazard = (roomA.isHazard ? 0 : 1) - (roomB.isHazard ? 0 : 1);
+          if (hazard != 0) return hazard;
+          return (distances[b] ?? 0).compareTo(distances[a] ?? 0);
+        });
+      }
+      for (var i = 0; i < toPlace; i++) {
         final room = eligible[i % eligible.length];
         (_roomCards[room] ??= []).add(band);
       }
@@ -189,7 +250,12 @@ class KeycardEngine {
   /// The maze this engine runs.
   final Maze maze;
 
+  /// The difficulty band placement scarcity is scaled to: the maze's
+  /// own band, unless an override was passed.
+  DifficultyBand get scarcity => _scarcity;
+
   final Random _random;
+  final DifficultyBand _scarcity;
   final Map<Vec3, Map<Direction, KeyBand>> _locks = {};
   final List<LockedDoor> _lockedDoors = [];
   final Map<Vec3, List<KeyBand>> _roomCards = {};
@@ -363,5 +429,87 @@ class KeycardEngine {
       case KeyBand.veteran:
         return 2;
     }
+  }
+
+  /// Whether [room] may hold a card for a door into band [bandIndex].
+  ///
+  /// Never deeper than the doors it opens, never in the heart. How far
+  /// outward a card may lie tightens with [_scarcity]: Novice allows
+  /// the band or any outer band; Adept allows the band or the
+  /// immediately-outer band; Master and Ultimate allow the band only
+  /// (the seed is placed separately, not through this predicate).
+  bool _isEligible(MazeRoom room, int bandIndex) {
+    final roomBand = _bandIndex(room.shell);
+    if (roomBand > bandIndex) return false;
+    switch (_scarcity) {
+      case DifficultyBand.novice:
+        return true;
+      case DifficultyBand.adept:
+        return roomBand >= bandIndex - 1;
+      case DifficultyBand.master:
+      case DifficultyBand.ultimate:
+        return roomBand == bandIndex;
+    }
+  }
+
+  /// Rooms of the immediately-outer band where one seed card of [band]
+  /// may lie: reachable from the first corner — the default spawn —
+  /// without crossing a door locked with [band]. Shuffled, so the seed
+  /// room is fresh every run. Seeding from the first corner (rather
+  /// than any corner) is what makes the guarantee hold for the solo
+  /// run, which spawns there: a seed reachable only from another
+  /// corner would leave the default spawn unable to open the first
+  /// door of the band.
+  List<Vec3> _seedPool(KeyBand band) {
+    final bandIndex = _bandIndexOfKeyBand(band);
+    final start = maze.roomAt(Maze.cornerPositions.first) ??
+        (maze.corners.isEmpty ? null : maze.corners.first);
+    if (start == null) return [];
+    final reachable = <Vec3>{start.position};
+    final queue = <Vec3>[start.position];
+    while (queue.isNotEmpty) {
+      final current = queue.removeAt(0);
+      for (final direction in maze.roomAt(current)!.doors) {
+        if (_locks[current]?[direction] == band) continue;
+        final next = current + direction.offset;
+        if (!reachable.contains(next) && maze.roomAt(next) != null) {
+          reachable.add(next);
+          queue.add(next);
+        }
+      }
+    }
+    return maze.rooms
+        .where((r) =>
+            _bandIndex(r.shell) == bandIndex - 1 &&
+            reachable.contains(r.position))
+        .map((r) => r.position)
+        .toList(growable: false)
+      ..shuffle(_random);
+  }
+
+  /// Maze steps from every room to the nearest locked door of [band]
+  /// (measured from the door's outer side, over room doors, ignoring
+  /// locks). A room the BFS never reaches — impossible in a connected
+  /// maze — reports 0 through the caller's fallback.
+  Map<Vec3, int> _distancesToDoors(KeyBand band) {
+    final distances = <Vec3, int>{};
+    final queue = <Vec3>[];
+    for (final door in _lockedDoors.where((d) => d.band == band)) {
+      if (!distances.containsKey(door.position)) {
+        distances[door.position] = 0;
+        queue.add(door.position);
+      }
+    }
+    while (queue.isNotEmpty) {
+      final current = queue.removeAt(0);
+      for (final direction in maze.roomAt(current)!.doors) {
+        final next = current + direction.offset;
+        if (!distances.containsKey(next) && maze.roomAt(next) != null) {
+          distances[next] = distances[current]! + 1;
+          queue.add(next);
+        }
+      }
+    }
+    return distances;
   }
 }

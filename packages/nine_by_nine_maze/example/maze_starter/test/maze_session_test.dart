@@ -8,11 +8,14 @@
 /// Note: [ScanResult.wrongBand] is not re-tested here — the starter's
 /// [MazeSession.scan] delegates straight to the keycard engine, and
 /// wrong-band behaviour is covered by the engine's own keycard tests.
+library;
+
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maze_starter/maze_session.dart';
-import 'package:nine_by_nine_maze/nine_by_nine_maze.dart';
+import 'package:nine_by_nine_maze/nine_by_nine_maze.dart'
+    hide MoveOutcome, MoveResult;
 
 /// A two-room maze: A (beginner, shell 2) --east--> B (intermediate,
 /// shell 3, the exit). The A->B door crosses into the intermediate

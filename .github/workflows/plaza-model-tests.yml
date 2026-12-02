@@ -1,0 +1,36 @@
+name: plaza-model-tests
+
+# S3.1: runs `dart test` for the pure-Dart Plaza model package.
+# Plain Dart only: no Flutter, no GPU.
+on:
+  pull_request:
+    paths:
+      - 'packages/omni_plaza_model/**'
+      - '.github/workflows/plaza-model-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/omni_plaza_model/**'
+      - '.github/workflows/plaza-model-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dart-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/omni_plaza_model
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart --version
+      - run: dart pub get
+      - run: dart analyze --fatal-infos
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: dart test --reporter expanded

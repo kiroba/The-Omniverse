@@ -1,0 +1,12 @@
+name: omni_plaza_model
+description: "S3.1 Plaza model: addresses, the 12-avenue table, service desk, frontages and visit rotation, portals, Halo recipes and local players. Pure Dart, data only, no rendering."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+# No runtime dependencies, by rule. flutter_scene is NOT a dependency:
+# the 3D module lives in OmniStudio and consumes this package.
+dev_dependencies:
+  test: ^1.24.0

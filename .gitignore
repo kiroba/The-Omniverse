@@ -43,3 +43,11 @@ Thumbs.db
 # Intermediate Scratch & Out Directories
 scratch/
 out/
+
+# Local machine files & runtime databases (never commit)
+**/.gradle/
+**/.dart_tool/
+**/.idea/
+**/build/
+local.properties
+*.db

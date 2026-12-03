@@ -18,7 +18,6 @@ description: Zero-dependency serverless P2P mesh network, 100% human-verified so
 | 📱 **The KickBack Mobile App (`.apk`)** | Full mobile app bundle for Android (v2 UI) | [Download Mobile APK](downloads/app-release.apk) |
 | 💻 **Interactive GUI Builder (`.py`)** | Desktop GUI control panel for standalone builds | [Download Builder Script](downloads/omniverse_interactive_gui_builder.py) |
 | 🏢 **Socioboard B2B Gateway (`.py`)** | Enterprise social media syndication adapter | [Download B2B Gateway](downloads/socioboard_b2b_gateway_adapter.py) |
-| 📋 **VS Code Copilot Master Spec** | Universal prompt & architecture blueprint | [View Copilot Blueprint](downloads/vscode_copilot_omniverse_master_instructions.md) |
 | 📚 **Master Source Index** | Complete source cross-reference index | [View Source Index](downloads/omni_source_directory.md) |
 
 ---

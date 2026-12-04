@@ -113,7 +113,7 @@ PRESET_PROFILES = {
     "Minimal Edge Node": ["module_1", "module_2"],
     "Desktop Booster Relay": ["module_1", "module_2", "module_6"],
     "Autonomous AI Node": ["module_1", "module_2", "module_4"],
-    "Copilot Master Spec": ["module_1", "module_2", "module_3", "module_4", "module_5", "module_6"],
+    "Master Spec": ["module_1", "module_2", "module_3", "module_4", "module_5", "module_6"],
     "Complete Omniverse Suite": ["module_1", "module_2", "module_3", "module_4", "module_5", "module_6"]
 }
 

@@ -7,8 +7,10 @@
 /// scaled by the run's difficulty band.
 library;
 
+export 'src/creature.dart';
 export 'src/difficulty.dart';
 export 'src/generator.dart';
+export 'src/graft.dart';
 export 'src/hazard.dart';
 export 'src/keycard.dart';
 export 'src/maze.dart';

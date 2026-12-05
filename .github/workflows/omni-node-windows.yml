@@ -2,6 +2,11 @@ name: Omni Node Windows zip
 
 # Builds omni-node-windows-x64.zip (desktop Omni Node + the daemon it starts) from kiroba/Omni-Daemon.
 # Called by release.yml; also runs on PRs that change this file, so the packaging is checked before a tag.
+#
+# The zip ships two PyInstaller exes — no Python needed on the user's PC:
+#   "Omni Node.exe" (the Tk UI) and omni_live_daemon_server.exe (the daemon it starts).
+# Requires Omni-Daemon main to include the frozen daemon-exe spawn (the UI exe starts the
+# sibling daemon exe; loose .py spawning no longer exists in the zip), so land that first.
 on:
   workflow_call:
     inputs:
@@ -19,7 +24,7 @@ permissions:
 jobs:
   build:
     # Omni Node for desktop (kiroba/Omni-Daemon Admin/omni_node_desktop.py): the same screen as the
-    # Android Omni Node, plus the daemon it starts. Plain Python sources + a launcher; needs Python 3.12.
+    # Android Omni Node, plus the daemon it starts. Two PyInstaller exes; no Python on the user's PC.
     name: Windows · omni-node
     runs-on: windows-latest
     steps:
@@ -70,43 +75,70 @@ jobs:
           (out / "omni_node_version.py").write_text(f'VERSION = "{node_version}"\n', encoding="utf-8")
           (out / "NODE_VERSION").write_text(node_version + "\n", encoding="utf-8")
           print("stamped Omni Node version:", node_version)
-          (out / "Start Omni Node.cmd").write_text(
-              '@echo off\r\ncd /d "%~dp0"\r\npy -3 -m pip install --user --quiet cryptography pystray pillow\r\n'
-              'start "" pyw -3 "Omni Node.pyw"\r\n', encoding="ascii")
           (out / "README.txt").write_text(
               "Omni Node for Windows (pre-alpha)\r\n\r\n"
-              "Needs Python 3.12 from python.org (tick 'Add python.exe to PATH').\r\n"
-              "Double-click 'Start Omni Node.cmd'. The first run installs cryptography, pystray and pillow for your user.\r\n"
+              "No Python needed — everything is inside the two .exe files.\r\n"
+              "Double-click 'Omni Node.exe'. The first run may show a Windows SmartScreen warning\r\n"
+              "(the exe isn't code-signed yet): click 'More info', then 'Run anyway'.\r\n"
               "It opens the same Omni Node screen as Android and starts the daemon. Close the window to keep it in the tray.\r\n"
               "Turn on 'Start when I sign in' to run it at sign-in (no admin needed).\r\n", encoding="utf-8")
           print("packaged:", " ".join(sorted(p.name for p in out.iterdir())))
           PYEOF
-      - name: Smoke test (the packaged daemon starts and answers, the UI module imports)
+      - name: Build exes (PyInstaller — UI + daemon)
+        shell: pwsh
+        working-directory: omni-node
+        env: { PYTHONUTF8: "1" }
+        run: |
+          # Runtime deps must be installed at build time or PyInstaller can't bundle
+          # them: pystray + pillow (tray icon), qrcode (pairing QR), cryptography (daemon).
+          # opencv (camera scan) stays out: optional, big, and the UI degrades without it.
+          python -m pip install --quiet pyinstaller cryptography pystray pillow qrcode
+          # UI: windowed (no console) — the UI code never prints, so no stdout is needed.
+          # Daemon: console mode (the default) — the server prints throughout, and the UI
+          # starts it with CREATE_NO_WINDOW plus a log redirect, so no window shows.
+          # --hidden-import covers omni_node_version, which omni_node_core imports inside
+          # node_version(); --add-data keeps the NODE_VERSION fallback readable in-bundle.
+          pyinstaller --onefile --windowed --name "Omni Node" --hidden-import=omni_node_version --add-data "NODE_VERSION;." "Omni Node.pyw"
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller UI build failed ($LASTEXITCODE)" }
+          pyinstaller --onefile --console --name "omni_live_daemon_server" --hidden-import=omni_node_version --add-data "NODE_VERSION;." omni_live_daemon_server.py
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller daemon build failed ($LASTEXITCODE)" }
+          Get-ChildItem dist\*.exe | ForEach-Object { Write-Host "$($_.Name) $([math]::Round($_.Length / 1MB, 1)) MB" }
+      - name: Smoke test (the daemon exe starts and answers, the stamp is right)
         shell: pwsh
         working-directory: omni-node
         env: { PYTHONUTF8: "1", OMNI_RELAY: "off", NO_PROXY: "127.0.0.1,localhost" }
         run: |
-          python -m pip install --quiet cryptography
-          python -c "import omni_node_desktop, omni_node_words; print('ui import ok')"
-          $v = python -c "import omni_node_core; print(omni_node_core.node_version())"
+          # The version stamp, checked at the staging level: the exes bundle
+          # omni_node_version.py, so a wrong stamp here means a wrong stamp in them.
           $want = (Get-Content ..\node-version\VERSION -Raw).Trim()
-          Write-Host "node_version() = $v (want $want)"
-          if ($v -ne $want -or $v -eq "dev") { throw "node version stamp missing or wrong: got '$v', want '$want'" }
-          $p = Start-Process python -ArgumentList "omni_live_daemon_server.py" -PassThru -RedirectStandardOutput d.log -RedirectStandardError d.err
+          $stamped = (Get-Content omni_node_version.py -Raw) -match "VERSION = `"$want`""
+          Write-Host "stamped version: $want (module matches: $stamped)"
+          if (-not $stamped -or $want -eq "dev") { throw "node version stamp missing or wrong: want '$want'" }
+          if (-not (Test-Path 'dist\Omni Node.exe')) { throw "UI exe missing" }
+          $uiSize = (Get-Item 'dist\Omni Node.exe').Length
+          Write-Host "UI exe: $([math]::Round($uiSize / 1MB, 1)) MB"
+          if ($uiSize -lt 5MB) { throw "UI exe suspiciously small ($uiSize bytes): the bundle likely missed the interpreter or libs" }
+          # The UI exe isn't launched here: the runner has no display for Tk, and the
+          # real proof is the field test on a Windows PC. The daemon exe is fully exercised.
+          $p = Start-Process dist\omni_live_daemon_server.exe -PassThru -RedirectStandardOutput d.log -RedirectStandardError d.err
           $ok = $false
-          foreach ($i in 1..40) { Start-Sleep 1; try { $r = Invoke-RestMethod http://127.0.0.1:9100/api/v1/telemetry/node-health -TimeoutSec 2; Write-Host "daemon v$($r.version) up"; $ok = $true; break } catch {} }
+          foreach ($i in 1..40) { Start-Sleep 1; try { $r = Invoke-RestMethod http://127.0.0.1:9100/api/v1/telemetry/node-health -TimeoutSec 2; Write-Host "daemon exe v$($r.version) up"; $ok = $true; break } catch {} }
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-          if (-not $ok) { Get-Content d.log, d.err -ErrorAction SilentlyContinue | Select-Object -Last 40; throw "packaged daemon did not start" }
+          if (-not $ok) { Get-Content d.log, d.err -ErrorAction SilentlyContinue | Select-Object -Last 40; throw "packaged daemon exe did not start" }
           Remove-Item d.log, d.err -ErrorAction SilentlyContinue
           Get-ChildItem -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
           Remove-Item -Recurse -Force continuity_events.db*, .omni* -ErrorAction SilentlyContinue
       - name: Zip
         shell: pwsh
-        run: Compress-Archive -Path omni-node\* -DestinationPath omni-node-windows-x64.zip
+        run: |
+          New-Item -ItemType Directory -Force -Path omni-node-dist | Out-Null
+          Copy-Item 'omni-node\dist\Omni Node.exe' omni-node-dist\
+          Copy-Item omni-node\dist\omni_live_daemon_server.exe omni-node-dist\
+          Copy-Item omni-node\README.txt omni-node-dist\
+          Compress-Archive -Path omni-node-dist\* -DestinationPath omni-node-windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: windows-omni-node
           path: omni-node-windows-x64.zip
           if-no-files-found: error
           retention-days: 3
-

@@ -12,6 +12,7 @@ export 'src/difficulty.dart';
 export 'src/generator.dart';
 export 'src/graft.dart';
 export 'src/hazard.dart';
+export 'src/item.dart';
 export 'src/keycard.dart';
 export 'src/maze.dart';
 export 'src/player.dart';

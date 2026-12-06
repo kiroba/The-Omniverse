@@ -12,6 +12,19 @@ dependencies:
     sdk: flutter
   nine_by_nine_maze:
     path: ../..
+  # 9x9 visual slice V0: the slice-3 room renderer
+  # (lib/room_renderer.dart) imports package:flutter_scene and
+  # package:vector_math, and hook/build.dart imports
+  # package:flutter_scene/build_hooks.dart and package:hooks.
+  # flutter_scene is the copy vendored in OmniStudio, declared
+  # git + path exactly as OmniStudio engine/README.md
+  # (Consumers) prescribes.
+  flutter_scene:
+    git:
+      url: https://github.com/kiroba/OmniStudio.git
+      path: engine/flutter_scene
+  vector_math: ^2.2.0
+  hooks: ^2.0.0
 
 dev_dependencies:
   flutter_test:

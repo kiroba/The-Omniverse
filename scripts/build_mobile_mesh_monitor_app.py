@@ -101,7 +101,7 @@ def build_standalone_monitor_app(base_dir: Path = None):
         print(f"[✓] Copied standalone monitor UI from: {source_dart} -> mobile/lib/main.dart")
     else:
         # Fallback embedded Dart code
-        main_dart_code = """import 'package:flutter/material.dart';
+        main_dart_code = """import 'package:material_ui/material_ui.dart';
 
 void main() {
   runApp(const OmniMeshMonitorApp());
@@ -223,6 +223,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.11.1
   cupertino_icons: ^1.0.6
 
 dev_dependencies:

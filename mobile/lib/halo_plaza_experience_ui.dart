@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// ============================================================================
 /// HALO PLAZA & ARCADE SPATIAL HUB UI (CANONICAL - REAL-TIME SINGLE NODE)

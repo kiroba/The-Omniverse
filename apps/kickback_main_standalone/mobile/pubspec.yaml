@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.11.1
   cupertino_icons: ^1.0.6
   http: ^1.2.0
   ota_update: ^7.1.0

@@ -51,7 +51,7 @@ except ImportError:
         mobile_lib = target_dir / "mobile" / "lib"
         mobile_lib.mkdir(parents=True, exist_ok=True)
         
-        fallback_ui = """import 'package:flutter/material.dart';
+        fallback_ui = """import 'package:material_ui/material_ui.dart';
 
 void main() {
   runApp(const KickBackApp());
@@ -95,6 +95,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.11.1
   cupertino_icons: ^1.0.6
 
 dev_dependencies:

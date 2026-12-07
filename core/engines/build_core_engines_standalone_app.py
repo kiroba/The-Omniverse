@@ -44,7 +44,7 @@ def init_standalone_structure():
 
 def generate_flutter_main():
     """Generates the Flutter main.dart entrypoint integrating GUI and Easter Egg Monitor."""
-    main_dart = """import 'package:flutter/material.dart';
+    main_dart = """import 'package:material_ui/material_ui.dart';
 
 void main() {
   runApp(const OmniCoreEnginesApp());
@@ -441,6 +441,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.11.1
 
 dev_dependencies:
   flutter_test:

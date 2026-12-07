@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Mesh Online · 1 connected" / "Offline mode" instead of raw IPs and ports.
 class MeshStatusBadge extends StatelessWidget {

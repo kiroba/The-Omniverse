@@ -40,7 +40,7 @@ def init_desktop_structure():
 
 def generate_desktop_flutter_main():
     """Generates the Flutter Desktop entrypoint with multi-pane desktop navigation."""
-    main_dart = """import 'package:flutter/material.dart';
+    main_dart = """import 'package:material_ui/material_ui.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -337,6 +337,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.11.1
 
 dev_dependencies:
   flutter_test:

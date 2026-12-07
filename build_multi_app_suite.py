@@ -462,7 +462,7 @@ def create_standalone_project(base_dir: Path, app_folder_name: str, package_name
         print(f"  [✓] Linked main.dart from {main_file.name}")
     else:
         with open(mobile_lib / "main.dart", "w", encoding="utf-8") as f:
-            f.write(f"import 'package:flutter/material.dart'; void main() => runApp(MaterialApp(home: Scaffold(body: Center(child: Text('{app_label} Standalone App')))));")
+            f.write(f"import 'package:material_ui/material_ui.dart'; void main() => runApp(MaterialApp(home: Scaffold(body: Center(child: Text('{app_label} Standalone App')))));")
         print(f"  [!] Fallback main.dart created for {app_label}")
         
     # Copy auxiliary dart files
@@ -486,6 +486,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.11.1
   cupertino_icons: ^1.0.6
   http: ^1.2.0
   ota_update: ^7.1.0

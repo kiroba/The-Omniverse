@@ -28,7 +28,7 @@
 /// nodes.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:nine_by_nine_maze/nine_by_nine_maze.dart';
 import 'package:vector_math/vector_math.dart' as vm;

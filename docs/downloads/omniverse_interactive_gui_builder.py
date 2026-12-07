@@ -687,7 +687,7 @@ if __name__ == '__main__':
         has_mesh = "module_2" in selected_modules
         has_lpe = "module_3" in selected_modules
 
-        return f"""import 'package:flutter/material.dart';
+        return f"""import 'package:material_ui/material_ui.dart';
 
 void main() {{
   WidgetsFlutterBinding.ensureInitialized();

@@ -6,7 +6,7 @@
 // the screen does with the node's answers (balance and history from the node,
 // signed purchases sent to the node, and a "Can't reach your node" state with
 // no local balance), not the HTTP itself (see hub_credits_test.dart).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:omni_core_ui/omni_core_ui.dart';
 

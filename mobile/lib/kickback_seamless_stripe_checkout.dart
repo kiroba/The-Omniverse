@@ -11,7 +11,7 @@
 // timer and added coins to a hardcoded balance; that was removed.
 // ============================================================================
 
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 
 void main() {
   runApp(const SeamlessCheckoutApp());

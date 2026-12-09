@@ -16,6 +16,7 @@ export 'src/item.dart';
 export 'src/keycard.dart';
 export 'src/maze.dart';
 export 'src/player.dart';
+export 'src/portal.dart';
 export 'src/room_engine.dart';
 export 'src/tiled.dart';
 export 'src/vec3.dart';

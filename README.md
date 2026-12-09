@@ -6,7 +6,7 @@ The Omniverse is the whole ecosystem, a peer-to-peer social and gaming world. Ea
 
 **Status: pre-alpha.** Android first (arm64, Android 8.0+), with Windows desktop builds for Omni Node, Plaza Brawler, Mesh Monitor and OmniStudio. Testing with a small, invited group. Test credits have no cash value.
 
-**Last public step:** the STLGameDev playtest on **Sat Nov 28, 2026** (St. Louis County Library — Clark Family Branch, Creative Lab; Kiro was there 12–2 PM). **Next:** Plaza-Brawler joins the celebration of games made in St. Louis in 2026 at the STLGameDev Holiday Party, Sun Dec 6, 2:30–6:30 PM, Archportals — come meet the team, watch the game on [YouTube](https://www.youtube.com/@hactikgames2986). Made by **Hactik Games Studios**.
+**Last public step:** the STLGameDev playtest on **Sat Nov 28, 2026** (St. Louis County Library — Clark Family Branch, Creative Lab; Kiro was there 12–2 PM). **Next:** Plaza-Brawler joined the celebration of games made in St. Louis in 2026 at the STLGameDev Holiday Party, Sun Dec 6, 2:30–6:30 PM, Archportals — come meet the team, watch the game on [YouTube](https://www.youtube.com/@hactikgames2986). Made by **Hactik Games Studios**.
 
 ## Download
 

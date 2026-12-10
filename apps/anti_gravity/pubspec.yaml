@@ -1,0 +1,15 @@
+name: anti_gravity
+description: "Anti-Gravity (AGY) / Vector Deep Space — 2D Zero-G Inertial Combat Engine in 100% Pure Dart/Flutter."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

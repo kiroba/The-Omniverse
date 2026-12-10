@@ -51,3 +51,12 @@ out/
 **/build/
 local.properties
 *.db
+AGENTS.md
+AGY tonight's queue — AGY-03 arcade fix + AGY-04 Brawler preview.zip
+anti_gravity_agent_directive.md
+antigravity_directives/antigravity_directives_report.md
+docs/GEMINI.md
+docs/SOURCE_OF_TRUTH.md
+FlutterSDK/flutter/
+GEMINI.md
+SOURCE_OF_TRUTH.md

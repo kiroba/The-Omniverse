@@ -15,6 +15,7 @@ export 'src/hazard.dart';
 export 'src/item.dart';
 export 'src/keycard.dart';
 export 'src/maze.dart';
+export 'src/mesh.dart';
 export 'src/player.dart';
 export 'src/portal.dart';
 export 'src/room_engine.dart';

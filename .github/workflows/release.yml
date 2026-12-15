@@ -186,6 +186,13 @@ jobs:
           - { repo: KickBack,     project: kickback,           slug: kickback-social,    zip: kickback-social-windows-x64.zip, title: The KickBack }
           # Plaza Brawler desktop: the fighter on Windows, same code as the APK.
           - { repo: Plaza-Brawler, project: plaza_brawler,    slug: plaza-brawler,     zip: plaza-brawler-windows-x64.zip, title: OmniBrawler }
+          # Parity batch: Windows matrix 3 -> 7. Mesh-Monitor and OmniStudio already
+          # carry windows/ runners; Idle-Plaza and OmniCast commit theirs in the
+          # parity PRs (Idle-Plaza #25, OmniCast #16).
+          - { repo: Mesh-Monitor,  project: mesh_monitor,     slug: mesh-monitor,      zip: mesh-monitor-windows-x64.zip,  title: Mesh Monitor }
+          - { repo: OmniStudio,    project: omnistudio,       slug: omnistudio,        zip: omnistudio-windows-x64.zip,    title: OmniStudio }
+          - { repo: Idle-Plaza,    project: idle_plaza,       slug: idle-plaza,        zip: idle-plaza-windows-x64.zip,    title: Omniverse Idle Plaza }
+          - { repo: OmniCast,      project: omnicast,         slug: omnicast,          zip: omnicast-windows-x64.zip,      title: OmniCast }
     steps:
       - name: Check out ${{ matrix.repo }}
         uses: actions/checkout@v4
@@ -194,12 +201,13 @@ jobs:
           ref: ${{ env.APP_REF }}
           path: app
       - name: Install unzip (flutter-action setup needs it)
-      shell: pwsh
-      run: choco install unzip -y --no-progress
+        shell: pwsh
+        run: choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
         with: { channel: stable, cache: true, flutter-version: '3.47.9' }
       - name: Build Windows
-        # App repos only carry Android; add a Windows runner at build time.
+        # Some app repos carry a committed windows/ runner, some do not;
+        # flutter create (re)generates it at build time either way.
         working-directory: app
         shell: pwsh
         run: |
@@ -250,7 +258,7 @@ jobs:
           for f in omniverse-superapp kickback-social idle-plaza mesh-monitor phaser-studio omnicast plaza-brawler; do
             [ -s "dist/$f-android-arm64.apk" ] || { echo "::error::missing $f-android-arm64.apk"; missing=1; }
           done
-          for f in omniverse-windows-x64.zip kickback-social-windows-x64.zip plaza-brawler-windows-x64.zip omni-node-windows-x64.zip; do
+          for f in omniverse-windows-x64.zip kickback-social-windows-x64.zip plaza-brawler-windows-x64.zip mesh-monitor-windows-x64.zip omnistudio-windows-x64.zip idle-plaza-windows-x64.zip omnicast-windows-x64.zip omni-node-windows-x64.zip; do
             [ -s "dist/$f" ] || { echo "::error::missing $f"; missing=1; }
           done
           if [ "$missing" = 1 ]; then

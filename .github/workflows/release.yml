@@ -122,7 +122,7 @@ jobs:
             || { echo "::error::Release keystore did not open with OMNI_RELEASE_KEYSTORE_PASSWORD / OMNI_RELEASE_KEY_ALIAS"; exit 1; }
           echo "OMNI_KEYSTORE=$KS" >> "$GITHUB_ENV"
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true, flutter-version: '3.47.9' }
+        with: { channel: stable, cache: true, flutter-version: '3.50.1' }
       - name: OTA public key (pins signed update manifests when the secret exists)
         env:
           OMNI_OTA_SIGNING_KEY: ${{ secrets.OMNI_OTA_SIGNING_KEY }}
@@ -204,7 +204,7 @@ jobs:
         shell: pwsh
         run: choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true, flutter-version: '3.47.9' }
+        with: { channel: stable, cache: true, flutter-version: '3.50.1' }
       - name: Build Windows
         # Some app repos carry a committed windows/ runner, some do not;
         # flutter create (re)generates it at build time either way.

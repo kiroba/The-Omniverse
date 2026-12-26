@@ -1,3 +1,5 @@
+import 'avenue_table.dart';
+
 /// Which side of an avenue a frontage faces, read walking outward from the
 /// service-desk column. left/right is provisional (UNKNOWN, Kiro to rule).
 enum PlazaSide { left, right }
@@ -44,6 +46,15 @@ class PlazaAddress {
   }
 
   String get canonical => 'L$level/$avenue/R$ring/${side.name}';
+
+  /// The same address with an S3.1 placeholder avenue id (`avenue_02`..
+  /// `avenue_12`) replaced by its canonical id. Explicit and opt-in:
+  /// [PlazaAddress.parse] itself never repairs.
+  PlazaAddress migrateLegacy() {
+    final id = AvenueTable.canonicalIdFor(avenue);
+    if (id == avenue) return this;
+    return PlazaAddress(level: level, avenue: id, ring: ring, side: side);
+  }
 
   @override
   String toString() => canonical;

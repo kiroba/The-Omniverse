@@ -59,21 +59,21 @@ void main() {
       expect(avs.length, 12);
       expect(avs.map((a) => a.id).toList(), [
         'games',
-        'avenue_02',
-        'avenue_03',
-        'avenue_04',
-        'avenue_05',
-        'avenue_06',
-        'avenue_07',
-        'avenue_08',
-        'avenue_09',
-        'avenue_10',
-        'avenue_11',
-        'avenue_12',
+        'social',
+        'video',
+        'market',
+        'creator',
+        'events',
+        'skills',
+        'companions',
+        'music',
+        'items',
+        'worlds',
+        'style',
       ]);
       expect(avs.map((a) => a.index).toList(), List.generate(12, (i) => i));
     }
-    expect(t.byId('games').label, 'Games');
+    expect(t.byId('games').label, 'Games Ave');
     for (final a in t.avenues.skip(1)) {
       expect(a.status, WiringStatus.notWiredYet);
       expect(a.label, notWiredYet);
@@ -134,7 +134,7 @@ void main() {
 
   test('5. no API changes a variant mid-visit', () {
     final f = Frontage(
-        address: PlazaAddress.parse('L0/avenue_02/R1/left'),
+        address: PlazaAddress.parse('L0/social/R1/left'),
         kind: FrontageKind.shop,
         variants: ['a', 'b']);
     final v = Visit.start(7, [Frontage.arcade, f]);

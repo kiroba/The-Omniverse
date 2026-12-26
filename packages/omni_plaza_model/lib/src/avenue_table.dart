@@ -38,17 +38,59 @@ class AvenueTable {
 
   factory AvenueTable(List<Avenue> list) => AvenueTable._(list);
 
-  /// S3.1 table: Games is known (VERIFIED); its slot 0 and the other 11
-  /// are placeholders until Kiro rules names and order.
+  /// Accepted Nov 30, 2026 names, in order. Suffix: Ave = primary content,
+  /// Blvd = social/gathering, Lane = specialized/narrow. Games is the only
+  /// wired avenue; the rest keep the "Not wired yet" label until they have
+  /// live content.
   static final AvenueTable s3 = AvenueTable._([
-    const Avenue(gamesId, 'Games', 0, WiringStatus.wired),
-    for (var n = 2; n <= avenueCount; n++)
-      Avenue(
-          'avenue_${n.toString().padLeft(2, '0')}',
-          'Avenue ${n.toString().padLeft(2, '0')}',
-          n - 1,
-          WiringStatus.notWiredYet),
+    const Avenue(gamesId, 'Games Ave', 0, WiringStatus.wired),
+    for (var n = 1; n < avenueCount; n++)
+      Avenue(_ids[n - 1], _names[n - 1], n, WiringStatus.notWiredYet),
   ]);
+
+  static const List<String> _ids = [
+    'social',
+    'video',
+    'market',
+    'creator',
+    'events',
+    'skills',
+    'companions',
+    'music',
+    'items',
+    'worlds',
+    'style',
+  ];
+
+  static const List<String> _names = [
+    'Social Blvd',
+    'Video Lane',
+    'Market Ave',
+    'Creator Lane',
+    'Events Blvd',
+    'Skills Lane',
+    'Companions Lane',
+    'Music Blvd',
+    'Items Lane',
+    'Worlds Lane',
+    'Style Lane',
+  ];
+
+  /// Placeholder ids from the first S3.1 table (PR #124) and the id that
+  /// replaced each. `games` never changed.
+  static const Map<String, String> legacyIds = {
+    'avenue_02': 'social',
+    'avenue_03': 'video',
+    'avenue_04': 'market',
+    'avenue_05': 'creator',
+    'avenue_06': 'events',
+    'avenue_07': 'skills',
+    'avenue_08': 'companions',
+    'avenue_09': 'music',
+    'avenue_10': 'items',
+    'avenue_11': 'worlds',
+    'avenue_12': 'style',
+  };
 
   bool has(String id) => avenues.any((a) => a.id == id);
 

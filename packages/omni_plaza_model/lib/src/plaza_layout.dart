@@ -25,6 +25,11 @@ class PlazaLayout {
   /// Provisional S3.1 layout: L0 only, R1 only, the 12-avenue table.
   static final PlazaLayout s3 = PlazaLayout(levelCount: 1, ringCount: 1);
 
+  /// What the P0 top-down frame (Dec 21, 2026 mock) draws: 3 levels in the
+  /// service-desk column and 3 rings. PROVISIONAL, not ruled; [s3] stays the
+  /// default.
+  static final PlazaLayout p0Frame = PlazaLayout(levelCount: 3, ringCount: 3);
+
   /// True when [a] sits inside this layout. Never clamps.
   bool contains(PlazaAddress a) =>
       a.level < levelCount && a.ring <= ringCount && avenues.has(a.avenue);

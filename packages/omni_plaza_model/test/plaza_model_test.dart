@@ -57,26 +57,29 @@ void main() {
     for (var level = 0; level < 5; level++) {
       final avs = t.forLevel(level);
       expect(avs.length, 12);
+      // Dec 26, 2026: the 11 placeholders got their Nov 30 names. `games`
+      // is unchanged; avenue_02..avenue_12 map 1:1 by index (legacyIds).
       expect(avs.map((a) => a.id).toList(), [
         'games',
-        'avenue_02',
-        'avenue_03',
-        'avenue_04',
-        'avenue_05',
-        'avenue_06',
-        'avenue_07',
-        'avenue_08',
-        'avenue_09',
-        'avenue_10',
-        'avenue_11',
-        'avenue_12',
+        'social',
+        'video',
+        'market',
+        'creator',
+        'events',
+        'skills',
+        'companions',
+        'music',
+        'items',
+        'worlds',
+        'style',
       ]);
       expect(avs.map((a) => a.index).toList(), List.generate(12, (i) => i));
     }
-    expect(t.byId('games').label, 'Games');
-    for (final a in t.avenues.skip(1)) {
-      expect(a.status, WiringStatus.notWiredYet);
-      expect(a.label, notWiredYet);
+    expect(t.byId('games').label, 'Games Ave');
+    for (var n = 2; n <= 12; n++) {
+      final legacy = 'avenue_${n.toString().padLeft(2, '0')}';
+      expect(t.byIdOrLegacy(legacy).index, n - 1, reason: legacy);
+      expect(t.has(legacy), isFalse, reason: 'legacy ids are not members');
     }
     expect(() => t.avenues.add(t.avenues.first), throwsUnsupportedError);
     expect(() => AvenueTable(t.avenues.take(11).toList()), throwsArgumentError);

@@ -52,11 +52,15 @@ jobs:
           - { repo: KickBack,      slug: kickback-social }
           - { repo: Idle-Plaza,    slug: idle-plaza }
           - { repo: Mesh-Monitor,  slug: mesh-monitor }
-          - { repo: Phaser-Studio, slug: phaser-studio }
+          # OmniStudio (repo renamed from Phaser-Studio); slug stays phaser-studio so
+          # the asset name / download link do not change.
+          - { repo: OmniStudio,    slug: phaser-studio }
           # OmniCast: Classroom Mode UI preview; live WebRTC calls aren't wired yet.
           - { repo: OmniCast,      slug: omnicast }
           # Plaza Brawler: offline fighter for now (package com.omniverse.plazabrawler).
           - { repo: Plaza-Brawler, slug: plaza-brawler }
+          # LPE: the identity home; release-signed like every other app (Slice 0).
+          - { repo: LPE,           slug: lpe }
     steps:
       - name: Check out ${{ matrix.repo }}
         uses: actions/checkout@v4
@@ -149,16 +153,34 @@ jobs:
           APK="${{ matrix.slug }}-android-arm64.apk"
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           APKSIGNER=$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)
-          if [ -z "$APKSIGNER" ]; then
-            echo "::warning::apksigner not found; skipping signer check (Gradle already refuses to build without the release keystore)"
-            exit 0
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "::error::apksigner not found; cannot verify the signer of $APK, failing the release"
+            exit 1
           fi
           CERT=$("$APKSIGNER" verify --print-certs "$APK")
           echo "$CERT" | grep -E "certificate DN|SHA-256 digest" || true
           if echo "$CERT" | grep -qiE "Android Debug|The Omniverse Test"; then
             echo "::error::$APK is signed with the debug/test key, not the release key"; exit 1
           fi
+          # Pin the exact release certificate by SHA-256 fingerprint; the CN alone
+          # proves nothing (any key can carry the same name). Fingerprint taken from
+          # the v0.3.9 signed release APKs (mesh-monitor + omniverse-superapp,
+          # byte-identical certs, CN=The Omniverse Release); the first release run
+          # after this change re-verifies it against the live signing key.
+          EXPECTED_SHA256="a6e7170718fba7595d7dff462fedbac362c398c32198b219ccae17b2e2de0363"
+          DIGEST_COUNT=$(printf '%s\n' "$CERT" | grep -c "SHA-256 digest:" || true)
+          if [ "$DIGEST_COUNT" != "1" ]; then
+            echo "::error::$APK: expected exactly 1 signer certificate, apksigner reported $DIGEST_COUNT SHA-256 digest(s)"; exit 1
+          fi
+          ACTUAL_SHA256=$(printf '%s\n' "$CERT" | sed -n 's/.*SHA-256 digest:[[:space:]]*//p' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
+          if [ -z "$ACTUAL_SHA256" ]; then
+            echo "::error::$APK: apksigner printed no SHA-256 certificate digest"; exit 1
+          fi
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "::error::$APK signer fingerprint mismatch: expected $EXPECTED_SHA256, got $ACTUAL_SHA256"; exit 1
+          fi
           echo "$CERT" | grep -q "CN=The Omniverse Release" || { echo "::error::$APK is not signed with the release certificate"; exit 1; }
+          echo "Signer fingerprint verified for $APK: $ACTUAL_SHA256"
       - name: Remove decoded keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/omniverse-release.p12"
@@ -255,7 +277,7 @@ jobs:
       - name: Check every asset is present (releases are immutable)
         run: |
           missing=0
-          for f in omniverse-superapp kickback-social idle-plaza mesh-monitor phaser-studio omnicast plaza-brawler; do
+          for f in omniverse-superapp kickback-social idle-plaza mesh-monitor phaser-studio omnicast plaza-brawler lpe; do
             [ -s "dist/$f-android-arm64.apk" ] || { echo "::error::missing $f-android-arm64.apk"; missing=1; }
           done
           for f in omniverse-windows-x64.zip kickback-social-windows-x64.zip plaza-brawler-windows-x64.zip mesh-monitor-windows-x64.zip omnistudio-windows-x64.zip idle-plaza-windows-x64.zip omnicast-windows-x64.zip omni-node-windows-x64.zip; do

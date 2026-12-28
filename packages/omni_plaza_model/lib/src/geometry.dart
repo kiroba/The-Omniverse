@@ -14,9 +14,15 @@ import 'portal.dart';
 //
 // Proportions come from the P0 top-down frame ("Plaza P0 mock - 02 Top-down
 // 12 avenues.png", Dec 21, 2026), measured in frame pixels and divided by
-// 10. That frame labels itself "layout mock only, not canon". The Nov 22
-// exact-layout record was not found. So EVERY constant below is
-// PROVISIONAL, for Kiro's visual verdict. None of them is ruled.
+// 10. That frame labels itself "layout mock only, not canon".
+//
+// Dec 28, 2026: the Nov 22 exact-layout record
+// ("omni-plaza-exact-layout-2026-11-22.md") is now applied. What it RULED
+// is marked RULED below: the plaza circle is 2x the desk circle, the
+// visitor zone is the ring between them (all 360 degrees), the 3 desk NPCs
+// each own a fixed 120-degree sector facing outward (Info, User Stats,
+// Connections), and arrival is on the plaza circle's rim, facing the desk.
+// Everything else stays PROVISIONAL, for Kiro's visual verdict.
 
 /// A point on the plan, in plaza units.
 class PlazaPoint {
@@ -152,6 +158,53 @@ enum ZoneKind {
 
   /// A portal spot inside a storefront (e.g. an Arcade cabinet).
   portal,
+
+  /// The visitor zone: the ring between the desk circle and the plaza
+  /// circle, all 360 degrees. RULED Nov 22, 2026.
+  visitorZone,
+
+  /// One desk NPC's third of the desk circle (120 degrees). RULED Nov 22,
+  /// 2026. Which way the first sector points is PROVISIONAL.
+  deskSector,
+}
+
+/// The 3 desk NPC roles, one per sector. RULED Nov 22, 2026 (Kiro).
+enum DeskRole {
+  info('Info'),
+  userStats('User Stats'),
+  connections('Connections');
+
+  final String label;
+  const DeskRole(this.label);
+}
+
+/// One desk NPC's sector: [startDeg] to [startDeg] + 120, clockwise from
+/// north. The NPC faces outward along [facingDeg], the sector's middle.
+class DeskSector {
+  final DeskRole role;
+  final double startDeg;
+  const DeskSector(this.role, this.startDeg);
+
+  static const double spanDeg = 120;
+
+  double get endDeg => (startDeg + spanDeg) % 360;
+  double get facingDeg => (startDeg + spanDeg / 2) % 360;
+
+  /// True when [bearingDeg] falls in this sector (start inclusive).
+  bool contains(double bearingDeg) {
+    final d = (bearingDeg - startDeg) % 360;
+    return d >= 0 && d < spanDeg;
+  }
+}
+
+/// Where a visitor lands: on the plaza circle's rim, facing the desk.
+/// RULED Nov 22, 2026. Which point on the rim is PROVISIONAL.
+class PlazaArrival {
+  final PlazaPoint position;
+
+  /// Degrees clockwise from north. Always points at the seed.
+  final double facingDeg;
+  const PlazaArrival(this.position, this.facingDeg);
 }
 
 /// One generated zone. [level] is always set; [avenue], [ring] and
@@ -196,8 +249,10 @@ class PlazaGeometry {
   /// Seed desk disc radius. PROVISIONAL (P0 frame: 40 px).
   final double seedDeskRadius;
 
-  /// Radius of the seed's keep-clear disc (desk + its plaza rim). Avenues
-  /// start here; nothing generated enters it. PROVISIONAL (P0 frame: 86 px).
+  /// Radius of the seed's keep-clear disc: the plaza circle (desk + the
+  /// visitor zone around it). Avenues start here; nothing generated enters
+  /// it. RULED Nov 22, 2026: 2 x the desk circle, so 8.0 with the
+  /// provisional desk (was 8.6 off the P0 frame, 2.15 x).
   final double seedClearRadius;
 
   /// Outer radius of Ring 1. PROVISIONAL (P0 frame: 190 px).
@@ -216,7 +271,9 @@ class PlazaGeometry {
   final double firstAvenueBearingDeg;
 
   /// Storefront spot radius. PROVISIONAL, invented: the P0 frame draws no
-  /// storefront footprints ("storefronts line the sides").
+  /// storefront footprints ("storefronts line the sides"). 0.8 since Dec 28
+  /// (was 0.9): with the ruled 2x plaza circle, 0.9 made Ring 1 neighbours
+  /// across a bisector overlap. 0.8 leaves them about 0.37 apart.
   final double storefrontRadius;
 
   /// Gap between the walkway edge and a storefront spot. PROVISIONAL,
@@ -234,19 +291,73 @@ class PlazaGeometry {
   /// Height of the board above its level's floor. PROVISIONAL, invented.
   final double boardElevation;
 
+  /// Where the Info sector starts, degrees clockwise from north. The 120
+  /// degree thirds are RULED; their orientation is PROVISIONAL: -60 puts
+  /// Info facing straight up Games Ave (north), then User Stats facing
+  /// south-east and Connections south-west.
+  final double deskFirstSectorStartDeg;
+
+  /// Which point of the rim a visitor lands on, degrees clockwise from
+  /// north. Landing on the rim facing the desk is RULED; the bearing is
+  /// PROVISIONAL: 180 (south rim, facing north) puts the desk, its staff,
+  /// the board above it and Games Ave beyond in one first frame.
+  final double arrivalBearingDeg;
+
   const PlazaGeometry({
     this.seedDeskRadius = 4.0,
-    this.seedClearRadius = 8.6,
+    this.seedClearRadius = 8.0,
     this.ring1OuterRadius = 19.0,
     this.ringSpacing = 8.0,
     this.avenueWidth = 3.4,
     this.firstAvenueBearingDeg = 0,
-    this.storefrontRadius = 0.9,
+    this.storefrontRadius = 0.8,
     this.storefrontGap = 0.1,
     this.portalRadius = 0.3,
     this.levelHeight = 6.0,
     this.boardElevation = 3.0,
+    this.deskFirstSectorStartDeg = -60,
+    this.arrivalBearingDeg = 180,
   });
+
+  /// RULED Nov 22, 2026: plaza circle radius = 2 x desk circle radius.
+  static const double plazaToDeskRatio = 2;
+
+  /// The plaza circle: the seed's keep-clear disc.
+  double get plazaCircleRadius => seedClearRadius;
+
+  /// The 3 desk sectors, in role order (Info, User Stats, Connections),
+  /// clockwise. Same desk, same NPCs, on every level.
+  List<DeskSector> get deskSectors => [
+        for (final r in DeskRole.values)
+          DeskSector(r,
+              (deskFirstSectorStartDeg + r.index * DeskSector.spanDeg) % 360),
+      ];
+
+  /// The desk NPC whose sector holds [bearingDeg].
+  DeskSector deskSectorAt(double bearingDeg) =>
+      deskSectors.firstWhere((s) => s.contains(bearingDeg % 360));
+
+  /// Where a visitor lands: on the rim at [arrivalBearingDeg], facing the
+  /// seed.
+  PlazaArrival get arrival {
+    final t = arrivalBearingDeg * math.pi / 180;
+    final r = plazaCircleRadius;
+    return PlazaArrival(PlazaPoint(r * math.sin(t), r * math.cos(t)),
+        (arrivalBearingDeg + 180) % 360);
+  }
+
+  /// A desk sector as a convex polygon: the seed, then points along the
+  /// desk arc (clockwise bearings, listed counter-clockwise).
+  PolygonShape deskSectorShape(DeskSector s, {int arcSteps = 8}) {
+    final pts = <PlazaPoint>[PlazaPoint.origin];
+    for (var k = arcSteps; k >= 0; k--) {
+      final b =
+          (s.startDeg + DeskSector.spanDeg * k / arcSteps) * math.pi / 180;
+      pts.add(PlazaPoint(
+          seedDeskRadius * math.sin(b), seedDeskRadius * math.cos(b)));
+    }
+    return PolygonShape(pts);
+  }
 
   /// The provisional P0-frame proportions. NOT RULED.
   static const PlazaGeometry p0 = PlazaGeometry();
@@ -356,6 +467,19 @@ class PlazaGeometry {
           kind: ZoneKind.desk,
           level: l,
           shape: CircleShape(PlazaPoint.origin, seedDeskRadius)));
+      out.add(PlazaZone(
+          id: 'L$l/visitors',
+          kind: ZoneKind.visitorZone,
+          level: l,
+          shape: CircleShape(PlazaPoint.origin, plazaCircleRadius,
+              innerRadius: seedDeskRadius)));
+      for (final s in deskSectors) {
+        out.add(PlazaZone(
+            id: 'L$l/desk/${s.role.name}',
+            kind: ZoneKind.deskSector,
+            level: l,
+            shape: deskSectorShape(s)));
+      }
       if (l == 0) {
         out.add(PlazaZone(
             id: 'L0/board',
@@ -432,8 +556,32 @@ class PlazaGeometry {
   ///     seed disc.
   ///  4. Storefront spots never sit on a walkway and never overlap.
   ///  5. The Arcade lands at L0 / games / R1.
+  ///  6. The plaza circle is 2x the desk circle (RULED Nov 22).
+  ///  7. Three desk sectors of 120 degrees cover the desk once each, in
+  ///     the order Info, User Stats, Connections (RULED Nov 22).
+  ///  8. Arrival is on the plaza circle's rim, facing the desk (RULED
+  ///     Nov 22).
   List<String> lawViolations(PlazaLayout layout) {
     final v = <String>[];
+    if ((seedClearRadius - plazaToDeskRatio * seedDeskRadius).abs() > 1e-9) {
+      v.add('plaza circle is not 2x the desk circle');
+    }
+    final secs = deskSectors;
+    for (var b = 0; b < 360; b += 5) {
+      final n = secs.where((s) => s.contains(b.toDouble())).length;
+      if (n != 1) v.add('desk bearing $b is in $n sectors');
+    }
+    if (secs.map((s) => s.role).toList().join() != DeskRole.values.join()) {
+      v.add('desk sectors are out of role order');
+    }
+    final arr = arrival;
+    if ((arr.position.distanceFromSeed - plazaCircleRadius).abs() > 1e-9) {
+      v.add('arrival is not on the plaza rim');
+    }
+    final toSeed =
+        (math.atan2(-arr.position.x, -arr.position.y) * 180 / math.pi) % 360;
+    final off = ((toSeed - arr.facingDeg + 540) % 360) - 180;
+    if (off.abs() > 1e-6) v.add('arrival does not face the desk');
     final zs = zones(layout);
     for (var l = 0; l < layout.levelCount; l++) {
       final avs =

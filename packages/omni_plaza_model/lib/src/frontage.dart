@@ -22,6 +22,11 @@ class Frontage {
     }
   }
 
+  /// Whether this frontage can rotate. RULED Nov 24, 2026: the permanent
+  /// set never rotates (ground level, the OmniMind-run first apps, the
+  /// desk). So a fixed frontage and every Level 0 frontage hold still.
+  bool get rotates => !fixed && address.level != 0;
+
   /// The Arcade: L0 / Games / R1, fixed (ruled: the Arcade does not rotate).
   /// Side `left` is provisional.
   static final Frontage arcade = Frontage(
@@ -63,7 +68,7 @@ class Visit {
 
   /// Deterministic pick: (seed, address) -> variant. A recipe, never stored.
   static String pick(int seed, Frontage f) {
-    if (f.fixed || f.variants.length == 1) return f.variants.first;
+    if (!f.rotates || f.variants.length == 1) return f.variants.first;
     return f
         .variants[_fnv1a('$seed|${f.address.canonical}') % f.variants.length];
   }

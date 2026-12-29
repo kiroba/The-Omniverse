@@ -136,7 +136,13 @@ void main() {
           case ZoneKind.seed:
           case ZoneKind.desk:
           case ZoneKind.board:
+          case ZoneKind.visitorZone:
             expect(z.center, PlazaPoint.origin);
+          case ZoneKind.deskSector:
+            for (final p in (z.shape as PolygonShape).points) {
+              expect(p.distanceFromSeed,
+                  lessThanOrEqualTo(g.seedDeskRadius + 1e-9));
+            }
           case ZoneKind.ring:
             final c = z.shape as CircleShape;
             expect(c.innerRadius, greaterThanOrEqualTo(g.seedClearRadius));
@@ -204,7 +210,9 @@ void main() {
     for (var r = 2; r <= 8; r++) {
       expect(g.ringInnerRadius(r), g.ringOuterRadius(r - 1));
     }
-    // P0 frame measurements (px / 10): rings at 19, 27, 35.
+    // P0 frame measurements (px / 10): rings at 19, 27, 35. Ring 1 now
+    // starts at the ruled 2x plaza circle (8.0).
+    expect(g.ringInnerRadius(1), 8.0);
     expect([1, 2, 3].map(g.ringOuterRadius).toList(), [19.0, 27.0, 35.0]);
     expect(() => g.ringOuterRadius(0), throwsArgumentError);
     expect(() => g.bearingDeg(12), throwsArgumentError);
@@ -230,5 +238,106 @@ void main() {
         }
       }
     }
+  });
+
+  test(
+      '16. Nov 22 seed layout: 2x circle, visitor zone, 3 sectors, rim arrival',
+      () {
+    // Plaza circle = 2 x desk circle.
+    expect(g.plazaCircleRadius, 2 * g.seedDeskRadius);
+    expect(PlazaGeometry.plazaToDeskRatio, 2);
+    const wrong = PlazaGeometry(seedClearRadius: 8.6);
+    expect(wrong.lawViolations(PlazaLayout.s3),
+        contains('plaza circle is not 2x the desk circle'));
+
+    for (final e in layouts.entries) {
+      final zs = g.zones(e.value);
+      // One visitor zone per level: desk circle to plaza circle, 360 degrees.
+      final vz = zs.where((z) => z.kind == ZoneKind.visitorZone).toList();
+      expect(vz.length, e.value.levelCount, reason: e.key);
+      for (final z in vz) {
+        final c = z.shape as CircleShape;
+        expect(c.innerRadius, g.seedDeskRadius);
+        expect(c.radius, g.plazaCircleRadius);
+      }
+      // Three desk sectors per level, one per role.
+      final ds = zs.where((z) => z.kind == ZoneKind.deskSector).toList();
+      expect(ds.length, 3 * e.value.levelCount, reason: e.key);
+      expect(ds.where((z) => z.level == 0).map((z) => z.id).toList(),
+          ['L0/desk/info', 'L0/desk/userStats', 'L0/desk/connections']);
+      for (final z in zs) {
+        final json = canonicalJson(z.toJson());
+        expect(json.contains('.'), isFalse, reason: z.id);
+      }
+    }
+
+    // Each NPC owns 120 degrees; together they cover the desk once.
+    final secs = g.deskSectors;
+    expect(secs.map((s) => s.role.label).toList(),
+        ['Info', 'User Stats', 'Connections']);
+    for (var b = 0.0; b < 360; b += 1) {
+      expect(secs.where((s) => s.contains(b)).length, 1, reason: 'bearing $b');
+    }
+    // Provisional orientation: Info faces up Games Ave (north).
+    expect(secs.first.facingDeg, 0);
+    expect(g.deskSectorAt(0).role, DeskRole.info);
+    expect(g.deskSectorAt(120).role, DeskRole.userStats);
+    expect(g.deskSectorAt(240).role, DeskRole.connections);
+    // A different orientation still keeps the law.
+    const turned = PlazaGeometry(deskFirstSectorStartDeg: 15);
+    expect(turned.lawViolations(PlazaLayout.s3), isEmpty);
+
+    // Arrival: on the rim, facing the desk.
+    final a = g.arrival;
+    expect(a.position.distanceFromSeed, closeTo(g.plazaCircleRadius, 1e-9));
+    expect(a.position.y, closeTo(-g.plazaCircleRadius, 1e-9),
+        reason: 'provisional: south rim');
+    expect(a.facingDeg, 0, reason: 'facing north, at the desk');
+    for (final bearing in [0.0, 47.0, 200.0, 333.0]) {
+      final other = PlazaGeometry(arrivalBearingDeg: bearing);
+      expect(other.lawViolations(PlazaLayout.s3), isEmpty,
+          reason: 'arrival at $bearing still faces the desk');
+    }
+  });
+
+  test('17. Level 0 never rotates; upper levels may', () {
+    final l0 = Frontage(
+        address: PlazaAddress.parse('L0/market/R1/right'),
+        kind: FrontageKind.shop,
+        variants: ['a', 'b', 'c', 'd', 'e']);
+    final l1 = Frontage(
+        address: PlazaAddress.parse('L1/market/R1/right'),
+        kind: FrontageKind.shop,
+        variants: ['a', 'b', 'c', 'd', 'e']);
+    expect(l0.rotates, isFalse);
+    expect(l1.rotates, isTrue);
+    expect(Frontage.arcade.rotates, isFalse);
+    final picks = <String>{};
+    final upper = <String>{};
+    for (var seed = 0; seed < 50; seed++) {
+      picks.add(Visit.pick(seed, l0));
+      upper.add(Visit.pick(seed, l1));
+    }
+    expect(picks, {'a'});
+    expect(upper.length, greaterThan(1));
+  });
+
+  test('18. Ring 1 storefronts clear each other with room to spare', () {
+    final layout = PlazaLayout.p0Frame;
+    final spots = g
+        .zones(layout)
+        .where((z) => z.kind == ZoneKind.storefront && z.level == 0)
+        .toList();
+    var closest = double.infinity;
+    for (var i = 0; i < spots.length; i++) {
+      for (var j = i + 1; j < spots.length; j++) {
+        final a = spots[i].shape as CircleShape;
+        final b = spots[j].shape as CircleShape;
+        closest = closest < a.center.distanceTo(b.center) - a.radius - b.radius
+            ? closest
+            : a.center.distanceTo(b.center) - a.radius - b.radius;
+      }
+    }
+    expect(closest, greaterThan(0.3));
   });
 }
